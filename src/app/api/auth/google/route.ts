@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { consumeReferralCode, findOrCreateUser, issueSession } from "@/server/auth";
 import { verifyGoogleIdToken } from "@/server/google-auth";
-import { rateLimit } from "@/server/rate-limit";
+import { getClientIp, rateLimit } from "@/server/rate-limit";
 import { getSettings } from "@/server/settings";
 
 const input = z.object({
@@ -11,7 +11,7 @@ const input = z.object({
 });
 
 export async function POST(request: Request) {
-  const ip = request.headers.get("x-forwarded-for") ?? "unknown";
+  const ip = getClientIp(request);
   if (!rateLimit(`google-login:${ip}`, 10))
     return NextResponse.json({ error: { message: "Too many requests" } }, { status: 429 });
   const settings = await getSettings();

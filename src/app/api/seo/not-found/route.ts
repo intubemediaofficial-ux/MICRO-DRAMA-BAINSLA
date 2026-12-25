@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/server/db";
-import { rateLimit } from "@/server/rate-limit";
+import { getClientIp, rateLimit } from "@/server/rate-limit";
 import { normalizeRedirectPath } from "@/server/cms";
 import { publicContentWhere, publicSeriesWhere } from "@/server/publishing";
 
@@ -77,9 +77,7 @@ async function makeRoomForNewPath() {
 }
 
 export async function POST(request: Request) {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
-    || request.headers.get("x-real-ip")
-    || "unknown";
+  const ip = getClientIp(request);
   if (!rateLimit(`seo-not-found:${ip}`, 30, 60_000))
     return NextResponse.json({ error: { message: "Too many requests" } }, { status: 429 });
 

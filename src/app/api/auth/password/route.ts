@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireUser } from "@/server/auth";
 import { prisma } from "@/server/db";
 import { hashPassword, verifyPassword } from "@/server/password";
+import { rateLimit } from "@/server/rate-limit";
 
 const input = z.object({
   currentPassword: z.string().min(1).max(128),
@@ -12,6 +13,8 @@ const input = z.object({
 export async function PATCH(request: Request) {
   try {
     const session = await requireUser();
+    if (!rateLimit(`password-change:${session.userId}`, 10))
+      return NextResponse.json({ error: { message: "Too many requests" } }, { status: 429 });
     const data = input.parse(await request.json());
     const user = await prisma.user.findUniqueOrThrow({
       where: { id: session.userId },

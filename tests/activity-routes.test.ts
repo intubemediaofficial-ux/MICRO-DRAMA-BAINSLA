@@ -17,7 +17,10 @@ vi.mock("@/server/publishing", () => ({
   findPublicEpisode: mocks.findPublicEpisode,
   publicSeriesWhere: { isPublished: true },
 }));
-vi.mock("@/server/rate-limit", () => ({ rateLimit: mocks.rateLimit }));
+vi.mock("@/server/rate-limit", () => ({
+  rateLimit: mocks.rateLimit,
+  getClientIp: () => "127.0.0.1",
+}));
 vi.mock("@/server/coins", () => ({
   claimDailyCheckin: mocks.claimDailyCheckin,
 }));

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requestOtp } from "@/server/otp";
-import { rateLimit } from "@/server/rate-limit";
+import { getClientIp, rateLimit } from "@/server/rate-limit";
 
 const input = z.object({ identifier: z.string().min(3).max(120) });
 
@@ -13,7 +13,7 @@ const errors: Record<string, [string, number]> = {
 };
 
 export async function POST(request: Request) {
-  if (!rateLimit("auth:" + request.headers.get("x-forwarded-for"), 10))
+  if (!rateLimit(`auth:${getClientIp(request)}`, 10))
     return NextResponse.json({ error: { message: "Too many requests" } }, { status: 429 });
   const parsed = input.safeParse(await request.json().catch(() => null));
   if (!parsed.success)

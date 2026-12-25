@@ -3,17 +3,23 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSession } from "@/server/auth";
 import { prisma } from "@/server/db";
+import { rateLimit } from "@/server/rate-limit";
+
+const SAFE_ERRORS = new Set(["COUPON_INVALID", "COUPON_EXHAUSTED", "COUPON_ALREADY_REDEEMED"]);
 
 const input = z.object({
   code: z
     .string()
     .min(3)
-    .transform((value) => value.toUpperCase()),
+    .max(64)
+    .transform((value) => value.trim().toUpperCase()),
 });
 
 export async function POST(request: Request) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: { message: "Unauthorized" } }, { status: 401 });
+  if (!rateLimit(`coupon:${session.userId}`, 10))
+    return NextResponse.json({ error: { message: "Too many requests" } }, { status: 429 });
   try {
     const { code } = input.parse(await request.json());
     const result = await prisma.$transaction(async (tx) => {
@@ -49,12 +55,13 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {
-    const message =
+    const raw =
       error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002"
         ? "COUPON_ALREADY_REDEEMED"
         : error instanceof Error
           ? error.message
-          : "Coupon redemption failed";
+          : "";
+    const message = SAFE_ERRORS.has(raw) ? raw : "Coupon redemption failed";
     return NextResponse.json({ error: { message } }, { status: 400 });
   }
 }

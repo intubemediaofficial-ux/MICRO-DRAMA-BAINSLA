@@ -15,7 +15,10 @@ vi.mock("@/server/auth", () => ({
   issueSession: mocks.issueSession,
 }));
 vi.mock("@/server/google-auth", () => ({ verifyGoogleIdToken: mocks.verifyGoogleIdToken }));
-vi.mock("@/server/rate-limit", () => ({ rateLimit: mocks.rateLimit }));
+vi.mock("@/server/rate-limit", () => ({
+  rateLimit: mocks.rateLimit,
+  getClientIp: () => "127.0.0.1",
+}));
 vi.mock("@/server/settings", () => ({ getSettings: mocks.getSettings }));
 
 import { POST } from "@/app/api/auth/google/route";

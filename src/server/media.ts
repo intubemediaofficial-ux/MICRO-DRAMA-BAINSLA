@@ -41,6 +41,12 @@ export function mediaContentType(key: string) {
       return "image/jpeg";
     case ".png":
       return "image/png";
+    case ".webp":
+      return "image/webp";
+    case ".gif":
+      return "image/gif";
+    case ".avif":
+      return "image/avif";
     case ".vtt":
       return "text/vtt; charset=utf-8";
     default:

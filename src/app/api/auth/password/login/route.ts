@@ -4,6 +4,7 @@ import { z } from "zod";
 import { issueSession } from "@/server/auth";
 import { prisma } from "@/server/db";
 import { PASSWORD_FAILURE_THRESHOLD, PASSWORD_LOCKOUT_MS, verifyPassword } from "@/server/password";
+import { getClientIp, rateLimit } from "@/server/rate-limit";
 
 const INVALID = "Invalid email or password";
 const input = z.object({
@@ -15,6 +16,8 @@ const input = z.object({
 });
 
 export async function POST(request: Request) {
+  if (!rateLimit(`password-login:${getClientIp(request)}`, 15))
+    return NextResponse.json({ error: { message: "Too many requests" } }, { status: 429 });
   try {
     const data = input.parse(await request.json());
     const user = await prisma.user.findUnique({
