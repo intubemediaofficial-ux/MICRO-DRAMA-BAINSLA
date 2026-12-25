@@ -9,6 +9,9 @@ import { getTheme } from "@/server/site-config";
 import { prisma } from "@/server/db";
 import { publicContentWhere } from "@/server/publishing";
 import BlogPostCard from "@/components/blog/post-card";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function HomePage() {
   const session = await getSession();
