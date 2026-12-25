@@ -7,7 +7,14 @@ export default async function LoginPage({
 }) {
   const { returnTo } = await searchParams;
   const settings = await getSettings();
-  const redirectTo = returnTo?.startsWith("/") && !returnTo.startsWith("//") ? returnTo : "/";
+  const redirectTo =
+    returnTo &&
+    returnTo.startsWith("/") &&
+    !returnTo.startsWith("//") &&
+    !returnTo.includes("\\") &&
+    !/[\u0000-\u001f]/.test(returnTo)
+      ? returnTo
+      : "/";
   return (
     <div className="flex min-h-screen items-center justify-center p-6">
       <div className="w-full max-w-md rounded-3xl bg-zinc-900 p-7">

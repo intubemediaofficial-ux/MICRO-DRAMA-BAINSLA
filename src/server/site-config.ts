@@ -122,7 +122,16 @@ export const ThemeSchema = z.object({
     heroHeadline: z.string().max(160),
     sectionOrder: z.array(z.enum(["continueWatching", "hero", "rails", "latestPosts"])).max(4),
   }),
-  customCss: z.string().max(20_000).transform((value) => value.replace(/</g, "")),
+  customCss: z
+    .string()
+    .max(20_000)
+    .transform((value) =>
+      value
+        .replace(/</g, "")
+        .replace(/@import\b/gi, "")
+        .replace(/expression\s*\(/gi, "")
+        .replace(/javascript\s*:/gi, ""),
+    ),
 }).strict();
 
 export type ThemeConfig = z.infer<typeof ThemeSchema>;
