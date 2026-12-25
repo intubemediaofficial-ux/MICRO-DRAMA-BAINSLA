@@ -49,10 +49,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     return NextResponse.json({ ...safeUser, hasPassword: Boolean(passwordHash) });
   } catch (error) {
     const message = error instanceof Error ? error.message : "User lookup failed";
-    return NextResponse.json(
-      { error: { message } },
-      { status: message === "FORBIDDEN" ? 403 : 404 },
-    );
+    const status =
+      message === "UNAUTHENTICATED" ? 401 : message === "FORBIDDEN" ? 403 : 404;
+    return NextResponse.json({ error: { message } }, { status });
   }
 }
 
@@ -62,6 +61,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const { id } = await params;
     const data = input.parse(await request.json());
     if (data.action === "role") {
+      if (id === session.userId && data.role !== "ADMIN") throw new Error("CANNOT_DEMOTE_SELF");
       await prisma.user.update({ where: { id }, data: { role: data.role } });
       return NextResponse.json({ ok: true });
     }
@@ -98,9 +98,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     );
   } catch (error) {
     const message = error instanceof Error ? error.message : "User update failed";
-    return NextResponse.json(
-      { error: { message } },
-      { status: message === "FORBIDDEN" ? 403 : 400 },
-    );
+    const status =
+      message === "UNAUTHENTICATED" ? 401 : message === "FORBIDDEN" ? 403 : 400;
+    return NextResponse.json({ error: { message } }, { status });
   }
 }

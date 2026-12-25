@@ -2,12 +2,12 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSession } from "@/server/auth";
 import { prisma } from "@/server/db";
-import { rateLimit } from "@/server/rate-limit";
+import { getClientIp, rateLimit } from "@/server/rate-limit";
 
 const input = z.object({ token: z.string().min(20).max(4_096) });
 
 export async function POST(request: Request) {
-  const ip = request.headers.get("x-forwarded-for") ?? "unknown";
+  const ip = getClientIp(request);
   if (!rateLimit(`push-token:${ip}`, 30))
     return NextResponse.json({ error: { message: "Too many requests" } }, { status: 429 });
   try {

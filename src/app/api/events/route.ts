@@ -4,7 +4,7 @@ import { z } from "zod";
 import { recordUserActivityDay } from "@/server/activity";
 import { getSession } from "@/server/auth";
 import { prisma } from "@/server/db";
-import { rateLimit } from "@/server/rate-limit";
+import { getClientIp, rateLimit } from "@/server/rate-limit";
 import { findPublicEpisode, publicSeriesWhere } from "@/server/publishing";
 
 const names = [
@@ -34,7 +34,7 @@ const input = z.object({
 
 export async function POST(request: Request) {
   const session = await getSession();
-  const ip = request.headers.get("x-forwarded-for") ?? "unknown";
+  const ip = getClientIp(request);
   const key = session ? `events:${session.userId}` : `events:${ip}`;
   if (!rateLimit(key, 20))
     return NextResponse.json({ error: { message: "Too many requests" } }, { status: 429 });
